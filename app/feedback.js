@@ -17,6 +17,12 @@ export function shouldLogMiss(r) {
   return (r.quiet || []).some((x) => x.total === 0)
 }
 
+// A reader tapped "No" under an answer. Marked in the question itself, with the passage shown
+// first, so the deployed logger script needs no change.
+export function notHelpfulQuestion(q, refs) {
+  return `[Reader said NOT HELPFUL; first shown: ${(refs || [])[0] || 'none'}] ${q}`
+}
+
 export function missedPayload(q) {
   return {
     question: String(q).slice(0, 500),

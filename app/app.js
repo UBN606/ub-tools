@@ -13,7 +13,8 @@ import { detectLang } from './lang-detect.js'
 import { answerIn, buildByRef } from './ask-i18n.js'
 import { loadTranslation } from './load-translation.js'
 import { READ_LANG_KEY, normalizeReadLang, resolveReadParagraph, whereLine } from './read-lang.js'
-import { sendMissed, shouldLogMiss } from './feedback.js'
+import { sendMissed, shouldLogMiss, notHelpfulQuestion } from './feedback.js'
+import './embed-quote.js' // sets window.UBQuoteWidget: the checked quote bank, one a day
 import { chatIntent, trimChat, STARTERS } from './chat.js'
 import { buildVocab, correctQuestion } from './spell.js'
 import { COMPANION_KEY, parseSettings, normalizeUrl, isLocalUrl, listModels, chat, understandMessages, parseUnderstanding, welcomeMessages, guardIntro } from './companion.js'
@@ -85,10 +86,22 @@ loadEngine((done, total, source) => {
   // Standalone ?mode= (PWA shortcuts, shared links): switch tabs without a query.
   else if (u.searchParams.get('mode') && tabs.some((t) => t.dataset.mode === u.searchParams.get('mode'))) { setMode(u.searchParams.get('mode')) }
   else handleRefLink()
+  showToday()
 }).catch((err) => {
   status.textContent = 'The book could not be loaded'
   $('hint').innerHTML = `The book text did not load (${esc(err.message)}). Check your connection and reload. If you run the tools from a copy of the repository, run <code>node fetch-data.js</code> there first.`
 })
+
+// ---------- today's passage: shown on an empty Ask screen ----------
+function showToday() {
+  const box = $('results')
+  if (!E || mode !== 'ask' || box.innerHTML.trim()) return
+  const d = new Date() // the reader's own calendar day
+  const t = window.UBQuoteWidget?.pick(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())))
+  if (!t) return
+  box.innerHTML = `<div class="today"><h2>Today's passage</h2><p class="a-text">${esc(t.q)}</p><p class="a-cite"><span class="cite-chip">${esc(t.c)}</span></p><button type="button" class="soft">Read it in the book</button></div>`
+  box.querySelector('.today button').addEventListener('click', () => openRef(t.c))
+}
 
 // ---------- shareable citation links (?ref=) ----------
 function handleRefLink() {
@@ -197,6 +210,7 @@ function setMode(m) {
   placeThumb()
   $('results').innerHTML = ''
   closeTablet()
+  showToday()
   ;(check ? $('draft') : $('q')).focus()
 }
 tabs.forEach((t) => {
@@ -577,6 +591,7 @@ ${langRow}
 ${pars.length > 1 ? `<h3 class="more-head">${esc(L.more)}</h3><ol class="answer supporting">${pars.slice(1).map((p, k) => supportingCard(p, k + 1)).join('')}</ol>` : ''}
 ${r.more.length ? `<button type="button" class="soft more" id="more">Show more passages</button>` : ''}
 ${showDeeper ? goDeeper(pars.map((p) => p.ref)) : ''}
+${FEEDBACK_ENDPOINT && !logged && lang === 'en' ? `<div class="rate"><p>Did this answer your question?</p><button type="button" class="soft" data-rate="yes">Yes</button><button type="button" class="soft" data-rate="no">No</button><p class="a-note" id="rate-note" aria-live="polite">Tapping No saves your question, with no name or account, so we can improve the search.</p></div>` : ''}
 ${missed}
 <p class="print-foot">From ${esc(L.book)}, as found by UBN Tools: https://ubn606.github.io/ub-tools/app/ . URANTIA BOOK NETWORK, urantiabooknetwork.com</p>`
   $('search-exact')?.addEventListener('click', () => { pendingScroll = true; runAsk(searched?.asked || q, max, lang, { exact: true }) })
@@ -584,6 +599,13 @@ ${missed}
   box.querySelectorAll('.lang-pick').forEach((b) => b.addEventListener('click', () => runAsk(q, max, b.dataset.lang)))
   box.querySelectorAll('[data-topic]').forEach((b) => b.addEventListener('click', () => { const t = topicsFound[Number(b.dataset.topic)]; renderList(t.refs.map((ref) => ({ ref })), { title: `The book's index: ${esc(t.label)}`, sub: `${t.refs.length} passages the index lists. Tap one to read it.` }) }))
   wireMissed(q, logged)
+  const rateButtons = [...box.querySelectorAll('[data-rate]')]
+  rateButtons.forEach((b) => b.addEventListener('click', () => {
+    rateButtons.forEach((x) => { x.disabled = true })
+    const no = b.dataset.rate === 'no'
+    if (no) sendMissed(FEEDBACK_ENDPOINT, notHelpfulQuestion(q, r.refs))
+    $('rate-note').textContent = no ? 'Thank you. Your question was saved so we can improve the search.' : 'Thank you.'
+  }))
   const cards = [...box.querySelectorAll('.answer li')]
   const items = pars.map((p, i) => ({ ref: p.ref, el: cards[i], text: `${plain(p.text)} Paper ${p.ref.replace(':', ', section ').replace('.', ', paragraph ')}.` }))
   box.querySelectorAll('[data-say]').forEach((b) => b.addEventListener('click', () => { const i = Number(b.dataset.say); startReading([items[i]]) }))
