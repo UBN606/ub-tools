@@ -135,3 +135,16 @@ function detectLangFull(question) {
 // 'What happens when we die?' -> en
 // 'philosophy' -> en (English word, no markers)
 // 'What is 하나님?' (mixed) -> ko
+
+// Ask does not answer in French yet, so a French question gets English passages with a note
+// saying so. Stricter than detectLang: the note needs two French signals and no English ones,
+// so "Satan", "conscience" or "pour out" never bring it up.
+const FR_HINTS = new Set([...FR, ...FR_WORDS, 'et', 'la', 'le', 'les', 'que', 'une', 'du', 'l', 'd', 'qu']
+  .filter((w) => !['satan', 'pardon', 'adoration', 'miracle', 'conscience', 'pour', 'plus', 'sans'].includes(w)))
+const ENGLISH_HINTS = new Set('what who when where why how is are was were do does did the and of to in on it this that about'.split(' '))
+export function looksFrench(question) {
+  const words = [...wordSet(String(question || '').normalize('NFC'))]
+  if (words.some((w) => ENGLISH_HINTS.has(w))) return false
+  const fold = (w) => w.normalize('NFD').replace(/\p{M}/gu, '')
+  return words.filter((w) => FR_HINTS.has(w) || FR_HINTS.has(fold(w))).length >= 2
+}

@@ -75,3 +75,9 @@ for (const [q, want] of [
     assert.equal(detectLang(q), want)
   })
 }
+
+test('a French question gets the "not yet in French" note; English words shared with French do not', async () => {
+  const { looksFrench } = await import('../lang-detect.js')
+  for (const q of ["différencier l'esprit et la matière", 'Que dit le livre sur les anges ?', "Qu’est-ce que l'âme ?"]) assert.ok(looksFrench(q), q)
+  for (const q of ['Satan', 'conscience', 'pour out the spirit', 'pardon and miracle', 'What is the soul?', 'la la land and the soul', 'Que sera sera is what?']) assert.ok(!looksFrench(q), q)
+})
