@@ -39,7 +39,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel runner: GitHub's Apple silicon runners (macos-15) repeatedly never picked up the job
+    # (Dec 2026). The build is universal; the launch check below runs its Intel half.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     permissions:
       contents: write # only used to publish a release, on desktop-v* tags
