@@ -47,3 +47,8 @@ test('shouldLogMiss sends only real gaps, not answered questions', () => {
   assert.equal(shouldLogMiss({ refs: ['47:4.4'], quiet: [{ word: 'simpler', total: 1 }] }), false, 'a rare word is still answered')
   assert.equal(shouldLogMiss({ refs: ['160:1.13'], quiet: [{ word: 'narcissism', total: 0 }] }), true, 'a word the book never uses')
 })
+
+test('a "No" tap is marked in the question, with the passage shown first', async () => {
+  const { notHelpfulQuestion } = await import('../feedback.js')
+  assert.equal(notHelpfulQuestion('what is faith?', ['101:8.1', '3:5.6']), '[Reader said NOT HELPFUL; first shown: 101:8.1] what is faith?')
+})
