@@ -83,6 +83,12 @@ const MISSED = [
   ['who is the highest guiding spirituel  personality in the universe?', 3, ['1:1.4', '1:2.9', '1:0.1', '1:0.3', '5:6.1', '110:1.2']],
   ['who is the highest and wisest guiding  personality in the universe?', 1, ['5:6.1', '1:0.1', '1:0.3', '110:1.2']],
   ['who are the wisest divine guiding  personality in the universe?', 1, ['1:0.3', '1:0.1', '5:6.1', '110:1.2']],
+  // Log of Nov–Dec 2026. 153:5.3 "this sifting of the kingdom ... these halfhearted disciples".
+  ['what is the quote where Jesus is explaing why uts good that so many fake followers left after the anouncement of him not being a king?', 1, ['153:5.3']],
+  ['what is the section where Jesus explains  why it is better that so many fake followers left after the announcement of him not being a king? Its after the feeding of 5,000 and then the followers drop to like 500?', 1, ['153:5.3']],
+  // Speech-to-text for "Machiventa Melchizedek": 55:7.3, 114:1.3, 93:10.6 say what he is now.
+  ['Where is Maki Venta milk is a deck now', 2, ['55:7.3', '114:1.3', '93:10.6', '114:1.2']],
+  ['Where is machiventa melkizedec now', 2, ['55:7.3', '114:1.3', '93:10.6', '114:1.2']],
   ['How was earth created', 3, ['57:5.3', '57:5.4', '57:6.1', '57:2.2', '15:3.6']],
 ]
 

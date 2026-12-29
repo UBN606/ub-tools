@@ -65,6 +65,12 @@ export const BOOK_TERMS = {
   'key teachings': ['truth, beauty, and goodness', 'fatherhood of God and the brotherhood of man'],
   // "Who is the highest guiding personality in the universe?" asks about God and the
   // Thought Adjuster: "the Adjusters are loving leaders, your safe and sure guides" (110:1.2).
+  // Missed-question log (2026-11/12). "Fake followers left after he refused to be king": Jesus
+  // calls it "this sifting of the kingdom" of "halfhearted disciples" (153:5.3); 152:6.2 gives
+  // the drop to "less than five hundred" after the refusal of "popular acclaim".
+  'fake followers': ['sifting of the kingdom', 'halfhearted disciples', 'popular acclaim'],
+  // Speech-to-text and spellings of Machiventa Melchizedek ("Maki Venta milk is a deck").
+  'maki venta': ['Machiventa Melchizedek'], melkizedec: ['Machiventa Melchizedek'],
   // (Also any question with both "guiding" and "personality": see toBookTerms.)
   'highest personality': ['Universal Father', 'Thought Adjuster'],
 }
@@ -72,7 +78,7 @@ const QUESTION_WORDS = new Set('what whats who whom whose when where why how whi
 
 // Specific subjects outrank general ones: a question about a child who dies is about the
 // probationary nursery first, the mansion worlds second.
-const SPECIFIC = new Set(['Adjusterless children', 'probationary nursery', 'infant-receiving schools', 'religious growth', 'spiritual development', 'eternity of the past', 'dawn of time', 'question mark', 'severe test', 'Andronover', 'Monmatia', 'death on the cross', 'truth, beauty, and goodness', 'fatherhood of God and the brotherhood of man'])
+const SPECIFIC = new Set(['Adjusterless children', 'probationary nursery', 'infant-receiving schools', 'religious growth', 'spiritual development', 'eternity of the past', 'dawn of time', 'question mark', 'severe test', 'Andronover', 'Monmatia', 'death on the cross', 'sifting of the kingdom', 'halfhearted disciples', 'popular acclaim', 'Machiventa Melchizedek', 'vicegerent Planetary Prince', 'truth, beauty, and goodness', 'fatherhood of God and the brotherhood of man'])
 
 // How a question asks for a number: "how many days", "how long". The frame and its unit
 // say what kind of answer is wanted (a number, a time), not what to search for.
@@ -93,6 +99,8 @@ export function toBookTerms(question) {
     if (new RegExp(`\\b${k}\\b`).test(q)) mapped.push(...terms)
   }
   if (/\bguid(?:e|es|ing|ance)\b/.test(q) && /\bpersonalit(?:y|ies)\b/.test(q)) mapped.push('Universal Father', 'Thought Adjuster')
+  // "Where is Machiventa Melchizedek now?": his present office (114:1.2, 93:10.6).
+  if (/\b(machiventa|maki venta)\b/.test(q) && /\bnow\b/.test(q)) mapped.push('Machiventa Melchizedek', 'vicegerent Planetary Prince')
   const framed = q.replace(QUANTITY_FRAME, ' ').replace(MEAN_FRAME, ' ')
   const words = framed.split(' ').filter((w) => w.length > 2 && !QUESTION_WORDS.has(w.replace(/'s$/, ''))).map((w) => w.replace(/'s$/, ''))
   if (NOUN_WILL.test(q) && !words.includes('will')) words.push('will')
