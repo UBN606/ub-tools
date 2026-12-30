@@ -8,7 +8,7 @@ import assert from 'node:assert/strict'
 import { deflateRawSync } from 'node:zlib'
 import {
   readFirstFile, extractSingleTxt, loadTranslation, clearTranslationCache,
-  TRANSLATION_URLS, LOCAL_URLS,
+  TRANSLATION_URLS, LOCAL_URLS, fromBackup, backupUrl,
 } from '../load-translation.js'
 import { toggleLangs } from '../ask-format.js'
 
@@ -211,4 +211,68 @@ test('toggleLangs skips the current language and names the rest plainly', () => 
   assert.deepEqual(toggleLangs('es').map((t) => t.label), ['English', 'Français', 'Polski'])
   assert.deepEqual(toggleLangs('en').map((t) => t.code), ['es', 'fr', 'pl'])
   assert.deepEqual(toggleLangs('pl').map((t) => t.code), ['en', 'es', 'fr'])
+})
+
+// ---------- the Urantiapedia backup (invented text only) ----------
+const bytes = (s) => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode(s).buffer })
+const backupDoc = (i) => JSON.stringify({ paper_index: i, paper_title: `Documento ${i}. Título`, author: 'Autor', sections: [{ section_index: 0, section_ref: `${i}:0`, pars: [
+  { par_ref: `${i}:0.1`, par_pageref: '1.1', par_content: 'Uno{0} <sup id="a1">[1](#f1)</sup>*dos*<br>$tres$ &frac14;footnote{Nota: 1.}' },
+  { par_ref: `${i}:0.2b`, par_content: '* * *' },
+] }] })
+const paperOf = (url) => Number(url.match(/Doc(\d{3})\.json$/)[1])
+const onlyBackup = async (url) => {
+  if (!url.includes('urantiapedia')) throw new TypeError('Failed to fetch')
+  return bytes(backupDoc(paperOf(url)))
+}
+
+test('fromBackup keeps the words and drops footnote numbers, markup and star separators', () => {
+  const paper = fromBackup(JSON.parse(backupDoc(5)))
+  assert.equal(paper.paper_title, 'Título')
+  assert.equal(paper.sections[0].section_title, '')
+  assert.deepEqual(paper.sections[0].paragraphs, [{ ref: '5:0.1', pageref: '1.1', text: 'Uno dos tres ¼' }])
+  assert.match(backupUrl('pl', 7), /book-pl\/Doc007\.json$/)
+})
+
+test('loadTranslation uses the backup when the official file cannot be had, and marks it', async () => {
+  clearTranslationCache()
+  const store = memStore()
+  const got = await loadTranslation('es', { storage: store, fetchFn: onlyBackup })
+  assert.equal(got.length, 197)
+  assert.equal(got.backup, true)
+  assert.equal((await store.get('ub-i18n-es')).backup, true)
+})
+
+test('loadTranslation gives no partial backup: one missing paper means the friendly error', async () => {
+  clearTranslationCache()
+  const fetchFn = async (url) => (url.endsWith('Doc100.json') ? { ok: false } : onlyBackup(url))
+  await assert.rejects(() => loadTranslation('pl', { storage: memStore(), fetchFn }), /Polish/)
+})
+
+test('a stored backup is served at once and the official file replaces it for next time', async () => {
+  clearTranslationCache()
+  const store = memStore()
+  await store.set('ub-i18n-es', { papers: fakePapers(), backup: true })
+  const official = fakePapers()
+  const got = await loadTranslation('es', { storage: store, fetchFn: okFetch(makeZip('x')), parseFn: () => official })
+  assert.equal(got.backup, true)
+  await new Promise((r) => setTimeout(r, 50))
+  const saved = await store.get('ub-i18n-es')
+  assert.equal(saved.papers, official)
+  assert.ok(!saved.backup)
+})
+
+test('a slow official file does not keep the reader waiting, and is kept when it arrives', async () => {
+  clearTranslationCache()
+  const store = memStore()
+  const official = fakePapers()
+  const zip = makeZip('x')
+  const fetchFn = async (url) => {
+    if (url.includes('urantiapedia')) return onlyBackup(url)
+    await new Promise((r) => setTimeout(r, 100))
+    return okFetch(zip)(url)
+  }
+  const got = await loadTranslation('es', { storage: store, fetchFn, parseFn: () => official, officialWait: 5 })
+  assert.equal(got.backup, true)
+  await new Promise((r) => setTimeout(r, 200))
+  assert.equal((await store.get('ub-i18n-es')).papers, official)
 })

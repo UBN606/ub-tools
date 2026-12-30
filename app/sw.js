@@ -18,7 +18,7 @@
 //   them on the old version forever.
 'use strict'
 
-const VERSION = 'ub-tools-20261230T035933'
+const VERSION = 'ub-tools-20261230T043051'
 const SHELL_CACHE = VERSION + '-shell'
 const TEXT_CACHE = VERSION + '-text'
 const MAX_TEXT_ENTRIES = 250
@@ -100,7 +100,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   if (url.origin === self.location.origin) {
     event.respondWith(cacheFirst(request))
-  } else if (/\.json$/i.test(url.pathname)) {
+  } else if (/\.json$/i.test(url.pathname) && !/\/book-(es|fr|pl)\//.test(url.pathname)) {
     // Book text and topic data from the remote source.
     event.respondWith(staleWhileRevalidate(request))
   }
