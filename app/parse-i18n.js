@@ -234,7 +234,48 @@ const PAREN_RE = /^\(([^)]+)\)\s*$/
 
 // Parse the plain TXT of one official translation.
 // opts.englishAuthor(pidx) -> English author string, required for Spanish backfill.
+// ---------- Polish ----------
+// The Polish TXT is laid out differently from the other three: every paragraph is one line
+// that starts with its own reference ("1:0.1 (21.1) ..."), so references are read, not counted.
+const PL_PAR = /^(\d+):(\d+)\.(\d+) \((\d+)\.\d+\) (.+)$/
+const PL_ROMAN = /^([IVX]+)\. (.+)$/
+function parsePolish(rawText, opts) {
+  const lines = rawText.split('\n').map((l) => l.replace(/^\uFEFF/, '').trim())
+  const docs = []
+  const titles = new Map([[0, 'Przedmowa']])
+  const heads = new Map() // "paper:section" -> heading
+  let paper = 0
+  lines.forEach((line, i) => {
+    let m
+    if ((m = line.match(/^Przekaz (\d+)$/))) {
+      paper = Number(m[1])
+      titles.set(paper, titleCase(lines.slice(i + 1).find((l) => l) || ''))
+    } else if ((m = line.match(PL_PAR))) {
+      const [, pidx, sidx, par, page, text] = m
+      let doc = docs[Number(pidx)]
+      if (!doc) doc = docs[Number(pidx)] = { paper_index: Number(pidx), paper_title: titles.get(Number(pidx)) || '', author: opts.englishAuthor?.(Number(pidx)) || '', sections: [] }
+      let sec = doc.sections.find((x) => x.section_index === Number(sidx))
+      if (!sec) {
+        sec = { section_index: Number(sidx), section_ref: `${pidx}:${sidx}`, section_title: heads.get(`${pidx}:${sidx}`) || '', paragraphs: [] }
+        doc.sections.push(sec)
+      }
+      sec.paragraphs.push({ ref: `${pidx}:${sidx}.${par}`, pageref: page, text })
+    } else if (line === line.toUpperCase()) {
+      // A heading names the section of the paragraph that comes next.
+      m = line.match(/^(\d+)\. (.+)$/) || line.match(PL_ROMAN)
+      if (!m) return
+      // "9. I 10. JAKUB I JUDASZ" heads two sections at once.
+      const both = m[2].match(/^I (\d+)\. (.+)$/)
+      const title = titleCase(both ? both[2] : m[2])
+      heads.set(`${paper}:${ROMAN[m[1]] ?? Number(m[1])}`, title)
+      if (both) heads.set(`${paper}:${both[1]}`, title)
+    }
+  })
+  return docs.filter(Boolean)
+}
+
 export function parseTranslation(rawText, lang, opts = {}) {
+  if (lang === 'pl') return { docs: parsePolish(rawText, opts), stats: {} }
   const cfg = LANG[lang]
   if (!cfg) throw new Error('unknown language: ' + lang)
   let rawLines = rawText.split('\n')

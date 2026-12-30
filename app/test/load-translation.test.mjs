@@ -206,10 +206,9 @@ test('official translation URLs point at urantia.org zips', () => {
 })
 
 test('toggleLangs skips the current language and names the rest plainly', () => {
-  // ES and PL ship; FR/KO return after ranking review
-  assert.deepEqual(toggleLangs('es').map((t) => t.code), ['en', 'pl'])
-  assert.deepEqual(toggleLangs('es').map((t) => t.label), ['English', 'Polski'])
-  assert.deepEqual(toggleLangs('en').map((t) => t.code), ['es', 'pl'])
-  assert.deepEqual(toggleLangs('en').map((t) => t.label), ['Español', 'Polski'])
-  assert.deepEqual(toggleLangs('pl').map((t) => t.code), ['en', 'es'])
+  // ES, FR and PL ship; KO returns after ranking review
+  assert.deepEqual(toggleLangs('es').map((t) => t.code), ['en', 'fr', 'pl'])
+  assert.deepEqual(toggleLangs('es').map((t) => t.label), ['English', 'Français', 'Polski'])
+  assert.deepEqual(toggleLangs('en').map((t) => t.code), ['es', 'fr', 'pl'])
+  assert.deepEqual(toggleLangs('pl').map((t) => t.code), ['en', 'es', 'fr'])
 })

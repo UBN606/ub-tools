@@ -66,9 +66,10 @@ const wordSet = (text) => new Set(text.toLowerCase().split(/[^\p{L}\p{N}]+/u).fi
 export function detectLang(question) {
   const q = String(question || '')
   // Spanish ships; Polish is detected for a graceful fallback message.
-  // French/Korean map to English until those translations ship (after ranking review).
+  // French needs the stricter check below; Korean maps to English until it ships.
   const full = detectLangFull(q)
-  return full === 'es' ? 'es' : full === 'pl' ? 'pl' : 'en'
+  if (full === 'es' || full === 'pl') return full
+  return looksFrench(question) ? 'fr' : 'en'
 }
 
 function detectLangFull(question) {
@@ -136,9 +137,8 @@ function detectLangFull(question) {
 // 'philosophy' -> en (English word, no markers)
 // 'What is 하나님?' (mixed) -> ko
 
-// Ask does not answer in French yet, so a French question gets English passages with a note
-// saying so. Stricter than detectLang: the note needs two French signals and no English ones,
-// so "Satan", "conscience" or "pour out" never bring it up.
+// French answers need two French signals and no English ones, so an English question with
+// "Satan", "conscience" or "pour out" is never answered in French.
 const FR_HINTS = new Set([...FR, ...FR_WORDS, 'et', 'la', 'le', 'les', 'que', 'une', 'du', 'l', 'd', 'qu']
   .filter((w) => !['satan', 'pardon', 'adoration', 'miracle', 'conscience', 'pour', 'plus', 'sans'].includes(w)))
 const ENGLISH_HINTS = new Set('what who when where why how is are was were do does did the and of to in on it this that about'.split(' '))

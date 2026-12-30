@@ -9,7 +9,7 @@ import { initPWA } from './pwa.js'
 import { answer, looksGarbled, speech, listener, englishVoices, whenVoices, chooseVoice } from './ask.js'
 import { EDGE_VOICES, EDGE_DEFAULT, edgeOptionValue, edgeAvailable } from './edge-voices.js'
 import { askLabels, forwardText, toggleLangs } from './ask-format.js'
-import { detectLang, looksFrench } from './lang-detect.js'
+import { detectLang } from './lang-detect.js'
 import { answerIn, buildByRef } from './ask-i18n.js'
 import { loadTranslation } from './load-translation.js'
 import { READ_LANG_KEY, normalizeReadLang, resolveReadParagraph, whereLine } from './read-lang.js'
@@ -405,21 +405,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) stopR
 
 // ---------- ask ----------
 function runAsk(q, max = 5, lang = 'en', { exact = false, asked = null } = {}) {
-  // Polish is detected but translations haven't shipped yet.
-  // Show a graceful note and fall back to English instead of erroring.
-  if (lang === 'pl') {
-    stopReading()
-    const box = $('results')
-    const L = askLabels('en')
-    const r = answer(E, q, { max })
-    // Prepend a friendly notice about Polish not being available yet
-    renderAnswer({ q, max, lang: 'en', L, r, getPars: (refs) => E.search.getParagraphs(refs), showTopics: true, showSilence: true, showDeeper: true })
-    const notice = document.createElement('p')
-    notice.className = 'lang-notice'
-    notice.textContent = 'Polish translation isn\u2019t available yet \u2014 showing the English answer below.'
-    box.prepend(notice)
-    return
-  }
   if (lang !== 'en') return runAskI18n(q, max, lang)
   stopReading()
   const L = askLabels(lang)
@@ -572,9 +557,6 @@ function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, sh
   const box = $('results')
   const plain = (t) => t.replace(/<[^>]+>/g, '')
   const logged = FEEDBACK_ENDPOINT && shouldLogMiss(r)
-  const french = lang === 'en' && looksFrench(q)
-    ? '<p class="searched" lang="fr">La recherche ne répond pas encore en français. Pour de meilleurs résultats, posez votre question en anglais. <span lang="en">(Ask does not answer in French yet.)</span></p>'
-    : ''
   const missedNote = logged
     ? `<p>The book may not speak to this directly. Your question was saved so we can improve the search.</p>`
     : `<p>Didn't find what you were looking for?</p>`
@@ -582,7 +564,7 @@ function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, sh
   const missed = `<div class="missed">${missedNote}<button type="button" class="soft" id="missed">${missedBtn}</button></div>`
   if (!r.refs.length) {
     const note = looksGarbled(q, r) ? L.garbled : L.empty
-    box.innerHTML = `${french}<p class="empty">${esc(note)}</p>${missed}`; wireMissed(q, logged); revealResults(); return
+    box.innerHTML = `<p class="empty">${esc(note)}</p>${missed}`; wireMissed(q, logged); revealResults(); return
   }
   const pars = getPars(r.refs).filter((p) => !p.error)
   if (!pars.length) { box.innerHTML = `<p class="empty">${esc(L.empty)}</p>${missed}`; wireMissed(q, !!FEEDBACK_ENDPOINT); revealResults(); return }
@@ -605,7 +587,7 @@ function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, sh
   const langRow = `<div class="lang-row"><span class="lang-label">${esc(L.alsoIn)}</span>${toggleLangs(lang).map((t) => `<button type="button" class="soft lang-pick" data-lang="${t.code}">${esc(t.label)}</button>`).join('')}</div>`
   box.innerHTML = `<div class="answer-head"><h2>${esc(L.head)}</h2><div class="head-actions">${speech.ok ? '<button type="button" class="soft strong" id="read-all">Listen to the answer</button>' : ''}<button type="button" class="soft" id="print">Print the answer</button><button type="button" class="soft" id="copy-all">${esc(L.copyAnswer)}</button></div></div>
 ${langRow}
-<p class="print-question">Question: ${esc(q)}</p>${french}${searchedLine}${silence}${index}
+<p class="print-question">Question: ${esc(q)}</p>${searchedLine}${silence}${index}
 <ol class="answer">${featuredCard(pars[0])}</ol>
 ${pars.length > 1 ? `<h3 class="more-head">${esc(L.more)}</h3><ol class="answer supporting">${pars.slice(1).map((p, k) => supportingCard(p, k + 1)).join('')}</ol>` : ''}
 ${r.more.length ? `<button type="button" class="soft more" id="more">Show more passages</button>` : ''}

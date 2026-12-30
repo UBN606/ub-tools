@@ -77,3 +77,11 @@ for (const lang of ['es']) { // FR/KO parity after those ship
       `mismatches=${stats.mismatches.length}`)
   })
 }
+
+test('Polish: references are read from each line, headings and titles attach to them', () => {
+  const txt = ['Przekaz 139', 'DWUNASTU APOSTOŁÓW', '', '9. I 10. JAKUB I JUDASZ', '', '139:9.1 (1.1) Raz.', '139:10.1 (1.2) Dwa.', '[not a paragraph]'].join('\r\n')
+  const { docs } = parseTranslation(txt, 'pl', { englishAuthor: () => 'A' })
+  assert.equal(docs.length, 1)
+  assert.equal(docs[0].paper_title, 'Dwunastu Apostołów')
+  assert.deepEqual(docs[0].sections.map((s) => [s.section_ref, s.section_title, s.paragraphs[0].ref]), [['139:9', 'Jakub I Judasz', '139:9.1'], ['139:10', 'Jakub I Judasz', '139:10.1']])
+})
