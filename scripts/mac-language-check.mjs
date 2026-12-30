@@ -43,7 +43,22 @@ async function launch() {
   // Keep test questions out of the missed-questions sheet.
   await send('Network.enable')
   await send('Network.setBlockedURLs', { urls: ['*script.google.com*'] })
-  return { send, run, quit }
+  // The window reports its address before the page has replaced the blank one it starts with.
+  const loaded = async () => {
+    for (let i = 0; i < 240; i++) {
+      const ok = await run((start) => !window.__old && location.href.startsWith(start) && document.readyState === 'complete', START).catch(() => false)
+      if (ok) return
+      await sleep(500)
+    }
+    throw new Error('the Studio page never finished loading')
+  }
+  const reload = async () => {
+    await run(() => { window.__old = true })
+    await send('Page.reload')
+    await loaded()
+  }
+  await loaded()
+  return { send, run, quit, reload }
 }
 
 // Wait until the whole book is in and the Ask box works.
@@ -114,7 +129,7 @@ try {
   app = await launch()
   // A new reader's first-run help would cover the page.
   await app.run(() => localStorage.setItem('seen-help', '1'))
-  await app.send('Page.reload'); await sleep(2000)
+  await app.reload()
   result(await app.run(bookReady), 'app opens and the whole book loads', await app.run(() => `${location.href} ${JSON.stringify(window.ubDesktop)}`))
   await askAll(app, '', QUESTIONS)
   for (const [lang, name] of [['es', 'Spanish'], ['pl', 'Polish']]) {
