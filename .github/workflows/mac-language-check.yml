@@ -28,7 +28,8 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/mnt"
           echo "RESULT app version $(defaults read "$APP/Contents/Info" CFBundleShortVersionString), macOS $(sw_vers -productVersion)"
       - name: How macOS judges the signature
-        run: spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/RESULT signature: /' || true
+        run: |
+          spctl --assess --type execute -vv "$APP" 2>&1 | sed 's/^/RESULT signature: /' || true
       - name: Start-up checks on the built-in offline copy
         run: node desktop/scripts/smoke.mjs "$APP/Contents/MacOS/UBN Tools"
       - name: Ask in each language
