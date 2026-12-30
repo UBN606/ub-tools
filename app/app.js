@@ -502,7 +502,7 @@ function renderChat(intent, q) {
 }
 
 // A question asked in Spanish, French, or Korean gets an answer in that language.
-// The official translation is loaded at runtime (a same-origin copy for local
+// The official translation (or, failing that, the backup) is loaded at runtime (a same-origin copy for local
 // use if present, otherwise the official urantia.org file), parsed in the
 // browser, and cached in IndexedDB; Ask then runs against the translation.
 const ASK_LOADING = {
@@ -511,16 +511,41 @@ const ASK_LOADING = {
   ko: '\ud55c\uad6d\uc5b4 \ud14d\uc2a4\ud2b8\ub97c \ubd88\ub7ec\uc624\ub294 \uc911\u2026',
   pl: 'Wczytywanie polskiego tekstu\u2026',
 }
+// Translations come through free relay services that are sometimes down. Say so plainly and
+// offer another try. (Searching the English book for a question in another language turns
+// up unrelated passages, so none are shown.) Each: [message, "Try again"].
+const TRANSLATION_DOWN = {
+  es: ['No se pudo cargar el texto en espa\u00f1ol en este momento. Int\u00e9ntelo de nuevo m\u00e1s tarde, o haga su pregunta en ingl\u00e9s.', 'Reintentar'],
+  fr: ['Impossible de charger le texte fran\u00e7ais pour le moment. R\u00e9essayez plus tard, ou posez votre question en anglais.', 'R\u00e9essayer'],
+  ko: ['\uc9c0\uae08\uc740 \ud55c\uad6d\uc5b4 \ud14d\uc2a4\ud2b8\ub97c \ubd88\ub7ec\uc62c \uc218 \uc5c6\uc2b5\ub2c8\ub2e4. \ub098\uc911\uc5d0 \ub2e4\uc2dc \uc2dc\ub3c4\ud558\uac70\ub098 \uc601\uc5b4\ub85c \uc9c8\ubb38\ud574 \uc8fc\uc138\uc694.', '\ub2e4\uc2dc \uc2dc\ub3c4'],
+  pl: ['Nie uda\u0142o si\u0119 teraz wczyta\u0107 polskiego tekstu. Spr\u00f3buj ponownie p\u00f3\u017aniej lub zadaj pytanie po angielsku.', 'Spr\u00f3buj ponownie'],
+}
+// Shown when the text came from the backup source (see load-translation.js).
+const BACKUP_NOTE = {
+  es: 'Texto de Urantiapedia: la redacci\u00f3n es distinta de la edici\u00f3n oficial.',
+  fr: 'Texte d\u2019Urantiapedia : la formulation peut diff\u00e9rer de l\u2019\u00e9dition officielle.',
+  pl: 'Tekst z Urantiapedii: sformu\u0142owania mog\u0105 r\u00f3\u017cni\u0107 si\u0119 od wydania oficjalnego.',
+}
+const backupNote = (lang) => `${BACKUP_NOTE[lang]} (Urantiapedia text, not the official edition\u2019s wording.)`
 async function runAskI18n(q, max, lang) {
   stopReading()
   const L = askLabels(lang)
   const box = $('results')
   box.innerHTML = `<p class="answer-loading">${esc(ASK_LOADING[lang] || 'Loading\u2026')}</p>`
-  let papers
+  const loading = box.firstElementChild
+  let papers = null
   try {
     papers = await loadTranslation(lang, { authorProvider: englishAuthorFor })
-  } catch (e) {
-    box.innerHTML = `<p class="empty">${esc(e.message)}</p>`
+  } catch { /* handled below */ }
+  if (!loading.isConnected) return // the reader has moved on to something else
+  if (!papers) {
+    const [message, again] = TRANSLATION_DOWN[lang]
+    // An English question (the reader tapped a language button) can go back to its answer.
+    const english = detectLang(q) === 'en' ? '<button type="button" class="soft" data-english>Show the English answer</button>' : ''
+    box.innerHTML = `<div class="empty chat-reply"><p lang="${lang}">${esc(message)}</p><p>(The translation could not load. Try again later, or ask in English.)</p><div class="chat-actions"><button type="button" class="soft" data-again>${esc(again)}</button>${english}</div></div>`
+    box.querySelector('[data-again]').addEventListener('click', () => runAskI18n(q, max, lang))
+    box.querySelector('[data-english]')?.addEventListener('click', () => runAsk(q, max, 'en', { exact: true }))
+    revealResults()
     return
   }
   const byRef = buildByRef(papers)
@@ -530,7 +555,8 @@ async function runAskI18n(q, max, lang) {
     return { ref: p.ref, page: p.pageref, paper: p.paper, paperTitle: p.paperTitle, section: p.sectionTitle || '', author: p.author, text: p.text }
   })
   const r = answerIn(lang, papers, q, { max })
-  renderAnswer({ q, max, lang, L, r, getPars, showTopics: false, showSilence: false, showDeeper: false })
+  const source = papers.backup ? backupNote(lang) : ''
+  renderAnswer({ q, max, lang, L, r, getPars, showTopics: false, showSilence: false, showDeeper: false, source })
 }
 
 // The Spanish text doesn't name its authors; the parser backfills them from the
@@ -553,7 +579,7 @@ function englishAuthorFor(pidx) {
 // One rendering path for every Ask language: the clearest passage featured as
 // the answer, supporting quotes below, every quote with its exact citation,
 // and a language toggle so the reader can switch.
-function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, showDeeper, searched }) {
+function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, showDeeper, searched, source = '' }) {
   const box = $('results')
   const plain = (t) => t.replace(/<[^>]+>/g, '')
   const logged = FEEDBACK_ENDPOINT && shouldLogMiss(r)
@@ -586,7 +612,7 @@ function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, sh
   const supportingCard = (p, i) => `<li><p class="a-ref"><span class="cite-chip">${esc(p.ref)}</span></p><p class="a-where">${esc(p.paperTitle)}. ${esc(p.section)}.</p><p class="a-text">${esc(plain(p.text))}</p><p class="a-why">${esc(L.foundWhy)} ${[...(r.why.get(p.ref) || [])].map(esc).join(', ')}</p>${actions(i, p)}</li>`
   const langRow = `<div class="lang-row"><span class="lang-label">${esc(L.alsoIn)}</span>${toggleLangs(lang).map((t) => `<button type="button" class="soft lang-pick" data-lang="${t.code}">${esc(t.label)}</button>`).join('')}</div>`
   box.innerHTML = `<div class="answer-head"><h2>${esc(L.head)}</h2><div class="head-actions">${speech.ok ? '<button type="button" class="soft strong" id="read-all">Listen to the answer</button>' : ''}<button type="button" class="soft" id="print">Print the answer</button><button type="button" class="soft" id="copy-all">${esc(L.copyAnswer)}</button></div></div>
-${langRow}
+${langRow}${source ? `<p class="source-note">${esc(source)}</p>` : ''}
 <p class="print-question">Question: ${esc(q)}</p>${searchedLine}${silence}${index}
 <ol class="answer">${featuredCard(pars[0])}</ol>
 ${pars.length > 1 ? `<h3 class="more-head">${esc(L.more)}</h3><ol class="answer supporting">${pars.slice(1).map((p, k) => supportingCard(p, k + 1)).join('')}</ol>` : ''}
@@ -623,7 +649,7 @@ ${missed}
     setTimeout(() => { btn.textContent = 'Copy link' }, 2500)
   }))
   $('print').addEventListener('click', () => { stopReading(); print() })
-  $('copy-all').addEventListener('click', async (e) => { const btn = e.currentTarget; const ok = await copyText(forwardText(lang, q, quotes)); btn.textContent = ok ? L.copied : 'Copy blocked'; setTimeout(() => { $('copy-all') && ($('copy-all').textContent = L.copyAnswer) }, 2500) })
+  $('copy-all').addEventListener('click', async (e) => { const btn = e.currentTarget; const ok = await copyText(forwardText(lang, q, quotes) + (source ? `\n${source}` : '')); btn.textContent = ok ? L.copied : 'Copy blocked'; setTimeout(() => { $('copy-all') && ($('copy-all').textContent = L.copyAnswer) }, 2500) })
   revealResults()
 }
 
@@ -941,7 +967,7 @@ async function ensureI18n(lang) {
   if (i18nByRef[lang]) return i18nByRef[lang]
   if (!i18nLoading[lang]) {
     i18nLoading[lang] = loadTranslation(lang, { authorProvider: englishAuthorFor })
-      .then((papers) => { i18nByRef[lang] = buildByRef(papers); return i18nByRef[lang] })
+      .then((papers) => { i18nByRef[lang] = Object.assign(buildByRef(papers), { backup: !!papers.backup }); return i18nByRef[lang] })
       .catch((e) => { i18nLoading[lang] = null; throw e })
   }
   return i18nLoading[lang]
@@ -984,6 +1010,7 @@ async function openRef(ref) {
     resolved = resolveReadParagraph(ref, readLang, exact, i18nByRef[readLang])
     if (resolved.fallback && !resolved.par.error) tNote(`${I18N_NAMES[readLang]} text not found for this paragraph \u2014 showing English.`)
   }
+  if (i18nByRef[readLang]?.backup && !resolved.fallback) tNote(backupNote(readLang))
   const par = resolved.par
   if (par.error) {
     $('t-ref').textContent = ref

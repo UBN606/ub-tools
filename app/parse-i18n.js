@@ -1,4 +1,4 @@
-// parse-i18n.js — one parser for the three official translations of The Urantia Book.
+// parse-i18n.js — one parser for the official translations of The Urantia Book.
 // It reads the plain TXT published on urantia.org (Spanish, French, Korean) and turns
 // it into 197 paper documents shaped like the English search index:
 //   { paper_index, paper_title, author, sections: [{ section_index, section_ref,

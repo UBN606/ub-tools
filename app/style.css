@@ -287,6 +287,7 @@ mark { background: linear-gradient(transparent 55%, rgba(70, 97, 138, .2) 55%); 
 .answer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 6px 18px; }
 .lang-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 6px 16px; font: 500 14px/1.4 var(--sans); color: var(--graphite); }
 .lang-row .lang-pick { padding: 8px 12px; }
+.source-note { margin: 0 6px 16px; font: 500 14px/1.5 var(--sans); color: var(--graphite); }
 .answer-loading { margin: 24px 6px; font: 500 16px/1.5 var(--sans); color: var(--graphite); }
 .answer-head h2 { margin: 0; font: 600 22px/1.3 var(--sans); }
 html.big .answer .a-text { font-size: 24px; }
