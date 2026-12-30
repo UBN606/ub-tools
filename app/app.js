@@ -8,7 +8,7 @@ import { THEME_KEY, SIZE_KEY, SIZE_DEFAULT, SIZE_MIN, SIZE_MAX, resolveTheme, op
 import { initPWA } from './pwa.js'
 import { answer, looksGarbled, speech, listener, englishVoices, whenVoices, chooseVoice } from './ask.js'
 import { EDGE_VOICES, EDGE_DEFAULT, edgeOptionValue, edgeAvailable } from './edge-voices.js'
-import { askLabels, forwardText, toggleLangs } from './ask-format.js'
+import { askLabels, forwardText, placeLine, toggleLangs } from './ask-format.js'
 import { detectLang } from './lang-detect.js'
 import { answerIn, buildByRef } from './ask-i18n.js'
 import { loadTranslation } from './load-translation.js'
@@ -608,8 +608,8 @@ function renderAnswer({ q, max, lang, L, r, getPars, showTopics, showSilence, sh
   // Forward-ready: the clearest passage is presented as the answer, the rest as
   // supporting quotes, every quote carrying its exact paragraph citation.
   const actions = (i, p) => `<div class="a-actions">${speech.ok ? `<button type="button" class="soft" data-say="${i}">Listen</button>` : ''}<button type="button" class="soft" data-open="${esc(p.ref)}">See it in the book</button><button type="button" class="soft" data-study="${i}">Add to study list</button><button type="button" class="soft" data-link="${esc(refLink(p.ref))}">Copy link</button></div>${shareRowHTML()}<p class="a-note" aria-live="polite"></p>`
-  const featuredCard = (p) => `<li class="featured"><p class="a-eyebrow">${esc(L.theAnswer)}</p><p class="a-text">${esc(plain(p.text))}</p><p class="a-cite"><span class="cite-chip">${esc(p.ref)}</span><span class="a-where">${esc(p.paperTitle)}. ${esc(p.section)}.</span></p>${actions(0, p)}</li>`
-  const supportingCard = (p, i) => `<li><p class="a-ref"><span class="cite-chip">${esc(p.ref)}</span></p><p class="a-where">${esc(p.paperTitle)}. ${esc(p.section)}.</p><p class="a-text">${esc(plain(p.text))}</p><p class="a-why">${esc(L.foundWhy)} ${[...(r.why.get(p.ref) || [])].map(esc).join(', ')}</p>${actions(i, p)}</li>`
+  const featuredCard = (p) => `<li class="featured"><p class="a-eyebrow">${esc(L.theAnswer)}</p><p class="a-text">${esc(plain(p.text))}</p><p class="a-cite"><span class="cite-chip">${esc(p.ref)}</span><span class="a-where">${esc(placeLine(p.paperTitle, p.section))}</span></p>${actions(0, p)}</li>`
+  const supportingCard = (p, i) => `<li><p class="a-ref"><span class="cite-chip">${esc(p.ref)}</span></p><p class="a-where">${esc(placeLine(p.paperTitle, p.section))}</p><p class="a-text">${esc(plain(p.text))}</p><p class="a-why">${esc(L.foundWhy)} ${[...(r.why.get(p.ref) || [])].map(esc).join(', ')}</p>${actions(i, p)}</li>`
   const langRow = `<div class="lang-row"><span class="lang-label">${esc(L.alsoIn)}</span>${toggleLangs(lang).map((t) => `<button type="button" class="soft lang-pick" data-lang="${t.code}">${esc(t.label)}</button>`).join('')}</div>`
   box.innerHTML = `<div class="answer-head"><h2>${esc(L.head)}</h2><div class="head-actions">${speech.ok ? '<button type="button" class="soft strong" id="read-all">Listen to the answer</button>' : ''}<button type="button" class="soft" id="print">Print the answer</button><button type="button" class="soft" id="copy-all">${esc(L.copyAnswer)}</button></div></div>
 ${langRow}${source ? `<p class="source-note">${esc(source)}</p>` : ''}

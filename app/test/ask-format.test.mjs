@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { ASK_LABELS, askLabels, forwardText } from '../ask-format.js'
+import { ASK_LABELS, askLabels, forwardText, placeLine } from '../ask-format.js'
 
 const quotes = [
   { ref: '16:6.4', text: 'First passage text.' },
@@ -44,4 +44,10 @@ test('forwardText with a single quote has no supporting section', () => {
 test('every quote carries its exact citation', () => {
   const t = forwardText('fr', 'Q?', quotes)
   for (const q of quotes) assert.ok(t.includes(q.ref), q.ref)
+})
+
+test('the line under a quote has no stray dot when the section has no title', () => {
+  assert.equal(placeLine('La Foi De Jésus', ''), 'La Foi De Jésus.')
+  assert.equal(placeLine('Powrót Z Rzymu', 'Rozprawa O Duszy'), 'Powrót Z Rzymu. Rozprawa O Duszy.')
+  assert.equal(placeLine('The Faith of Jesus', 'Introduction'), 'The Faith of Jesus. Introduction.')
 })
