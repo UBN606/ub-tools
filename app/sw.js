@@ -18,7 +18,7 @@
 //   them on the old version forever.
 'use strict'
 
-const VERSION = 'ub-tools-20261230T043051'
+const VERSION = 'ub-tools-20261230T052911'
 const SHELL_CACHE = VERSION + '-shell'
 const TEXT_CACHE = VERSION + '-text'
 const MAX_TEXT_ENTRIES = 250

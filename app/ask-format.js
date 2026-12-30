@@ -87,6 +87,13 @@ export function toggleLangs(current) {
   }))
 }
 
+// The "Paper title. Section title." line under a quote. A paper's opening
+// paragraphs have no section title in the translations, so the line is just the
+// paper's title there, with no stray dot.
+export function placeLine(paperTitle, section) {
+  return [paperTitle, section].filter(Boolean).join('. ') + '.'
+}
+
 // Forward-ready plain text: the question, the answer passage with its citation,
 // then the supporting quotes each with theirs — ready to paste to a friend as-is.
 // quotes: [{ ref, text }] in display order, the first being the answer.
