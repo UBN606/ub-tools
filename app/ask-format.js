@@ -80,7 +80,7 @@ export const askLabels = (lang) => ASK_LABELS[lang] || ASK_LABELS.en
 // The language toggle row under an answer: every Ask language but the current
 // one, in plain words, no flags. [{ code, label }]
 export function toggleLangs(current) {
-  const order = ['en', 'es', 'pl'] // FR/KO ship after ranking review
+  const order = ['en', 'es', 'fr', 'pl'] // KO ships after ranking review
   return order.filter((l) => l !== current).map((code) => ({
     code,
     label: code === 'en' ? 'English' : LANGS[code].label,

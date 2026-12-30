@@ -17,8 +17,8 @@ const cases = [
   ['¿Quién fue Jesús?', 'es'],
   ['¿Qué enseña el libro sobre la oración?', 'es'],
   // French -> English (not shipped yet)
-  ['Qu\u2019est-ce que la philosophie ?', 'en'],
-  ['Que dit le livre sur les anges ?', 'en'],
+  ['Qu\u2019est-ce que la philosophie ?', 'fr'],
+  ['Que dit le livre sur les anges ?', 'fr'],
   ['philosophie', 'en'],
   // Korean -> English (not shipped yet)
   ['예수님은 누구인가요?', 'en'],
@@ -76,7 +76,7 @@ for (const [q, want] of [
   })
 }
 
-test('a French question gets the "not yet in French" note; English words shared with French do not', async () => {
+test('a French question is recognised; English words shared with French are not', async () => {
   const { looksFrench } = await import('../lang-detect.js')
   for (const q of ["différencier l'esprit et la matière", 'Que dit le livre sur les anges ?', "Qu’est-ce que l'âme ?"]) assert.ok(looksFrench(q), q)
   for (const q of ['Satan', 'conscience', 'pour out the spirit', 'pardon and miracle', 'What is the soul?', 'la la land and the soul', 'Que sera sera is what?']) assert.ok(!looksFrench(q), q)
