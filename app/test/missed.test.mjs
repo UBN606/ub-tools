@@ -7,6 +7,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
+import fs from 'node:fs'
 import { answer } from '../ask.js'
 import { trimChat } from '../chat.js'
 import { buildVocab, correctQuestion } from '../spell.js'
@@ -115,4 +116,11 @@ test('a word inside a name keeps its meaning: "God the Supreme" is not mapped to
 test('a hyphenated word the book never uses is still named in the never-used note', () => {
   const r = answer(E, 'Did Adam mate with non-adamic people?')
   assert.ok(r.quiet.some((x) => x.word === 'non-adamic' && x.total === 0))
+})
+
+test('every "When you need it" passage is in the book', () => {
+  const src = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8')
+  const refs = [...src.match(/const NEEDS = \[[\s\S]*?\n\]/)[0].matchAll(/'(\d+:\d+\.\d+)'/g)].map((m) => m[1])
+  assert.equal(refs.length, 5)
+  for (const r of refs) assert.ok(E.byRef.get(r), r)
 })

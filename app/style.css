@@ -417,7 +417,7 @@ html.big .help-steps { font-size: 22px; }
 .study-add { margin-top: 10px; }
 html.big .a-why { font-size: 16px; }
 @media print {
-  .silence, .index-hint, .a-why, .more, .missed, .rate, .today button { display: none !important; }
+  .silence, .index-hint, .a-why, .more, .missed, .rate, .today button, .needs { display: none !important; }
   body.print-study > *:not(#study) { display: none !important; }
   body.print-study #study { display: block !important; position: static !important; box-shadow: none !important; background: none !important; max-height: none !important; width: auto !important; padding: 0 !important; }
   body.print-study .help-actions, body.print-study .study-items button, body.print-study #study-note { display: none !important; }
