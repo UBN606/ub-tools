@@ -92,6 +92,14 @@ loadEngine((done, total, source) => {
   $('hint').innerHTML = `The book text did not load (${esc(err.message)}). Check your connection and reload. If you run the tools from a copy of the repository, run <code>node fetch-data.js</code> there first.`
 })
 
+// ---------- "When you need it": passages for a hard day, chosen and approved by hand ----------
+const NEEDS = [
+  { label: 'Grief', refs: ['47:3.1', '2:4.1'] },
+  { label: 'Worry', refs: ['48:7.21'] },
+  { label: 'Loneliness', refs: ['101:10.7'] },
+  { label: 'Fear', refs: ['131:1.9'] },
+]
+
 // ---------- today's passage: shown on an empty Ask screen ----------
 function showToday() {
   const box = $('results')
@@ -101,6 +109,14 @@ function showToday() {
   if (!t) return
   box.innerHTML = `<div class="today"><h2>Today's passage</h2><p class="a-text">${esc(t.q)}</p><p class="a-cite"><span class="cite-chip">${esc(t.c)}</span></p><button type="button" class="soft">Read it in the book</button></div>`
   box.querySelector('.today button').addEventListener('click', () => openRef(t.c))
+  box.insertAdjacentHTML('beforeend', `<div class="today needs"><h2>When you need it</h2><div class="chips wrap">${NEEDS.map((n, i) => `<button type="button" class="chip" data-need="${i}">${esc(n.label)}</button>`).join('')}</div></div>`)
+  box.querySelectorAll('[data-need]').forEach((b) => b.addEventListener('click', () => {
+    const n = NEEDS[Number(b.dataset.need)]
+    // Shown whole: a passage cut short can lose the very line it was chosen for.
+    box.innerHTML = `<div class="summary"><h2>${esc(n.label)}</h2><p>The book's own words.</p></div><ol class="answer supporting">${E.search.getParagraphs(n.refs).map((p) => `<li><p class="a-ref"><span class="cite-chip">${esc(p.ref)}</span></p><p class="a-where">${esc(p.paperTitle)}. ${esc(p.section)}.</p><p class="a-text">${esc(p.text.replace(/<[^>]+>/g, '').replace(/\*/g, ''))}</p><div class="a-actions"><button type="button" class="soft" data-open="${esc(p.ref)}">See it in the book</button></div></li>`).join('')}</ol>`
+    box.querySelectorAll('[data-open]').forEach((x) => x.addEventListener('click', () => openRef(x.dataset.open)))
+    revealResults()
+  }))
 }
 
 // ---------- shareable citation links (?ref=) ----------
