@@ -35,9 +35,14 @@ jobs:
       - name: Ask in each language
         if: always()
         run: node scripts/mac-language-check.mjs "$APP/Contents/MacOS/UBN Tools" "$RUNNER_TEMP/profile" "$RUNNER_TEMP/shots"
-      - uses: actions/upload-artifact@v4
+      - name: Put the screenshots in the log
         if: always()
-        with:
-          name: mac-screens
-          path: ${{ runner.temp }}/shots
-          retention-days: 3
+        run: |
+          for name in spanish french polish reading-panel; do
+            f="$RUNNER_TEMP/shots/$name.jpg"
+            if [ -f "$f" ]; then
+              echo "SHOT $name"
+              base64 < "$f" | tr -d '\n' | fold -w 4000 | sed 's/^/B64 /'
+              echo
+            fi
+          done
